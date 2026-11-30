@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BalanceSuppliersController;
 use App\Http\Controllers\CategoryProductsController;
 use App\Http\Controllers\CollaboratorsController;
+use App\Http\Controllers\ComputerServiceOrderController;
 use App\Http\Controllers\ConcentratedResolutionController;
 use App\Http\Controllers\CustomersController;
 use App\Http\Controllers\DetailsRequisitionsController;
@@ -314,9 +315,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('security-flash', SecurityFlashAlertController::class);
     Route::post('security-flash/{id}/finalize', [SecurityFlashAlertController::class, 'finalize']);
     Route::get('security-flash/{id}/pdf', [SecurityFlashAlertController::class, 'generarPDF']);
-});
 
-Route::middleware('auth:sanctum')->group(function () {
     // Imagen privada de una investigación
     Route::get('/security-investigations/images/{imageId}', [SecurityInvestigationController::class, 'showImage']
     )->name('security-investigations.images.show');
@@ -328,10 +327,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // CRUD
     Route::apiResource('security-investigations', SecurityInvestigationController::class);
     Route::get('/security-investigations/{id}/pdf', [SecurityInvestigationController::class, 'pdf']);
-});
 
-
-Route::middleware('auth:sanctum')->group(function () {
     // Consultar evidencia / borrador
     Route::get('/order-annexes/{order}', [OrderAnnexController::class, 'show']);
     // Guardar evidencia como borrador
@@ -340,14 +336,27 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/order-annexes/{order}/finalize', [OrderAnnexController::class, 'finalize']);
     // Abrir PDF ya generado
     Route::get('/order-annexes/{order}/pdf', [OrderAnnexController::class, 'pdf']);
-});
+    Route::get('/order-annex-image/{id}', [OrderAnnexController::class, 'image']);
 
-Route::middleware('auth:sanctum')->get('/order-annex-image/{id}', [OrderAnnexController::class, 'image']);
-
-
-Route::middleware('auth:sanctum')->group(function () {
     // Debe declararse antes del recurso general.
     Route::get('/procedures/{id}/pdf', [ProcedureController::class, 'pdf'])->whereNumber('id');
-
     Route::apiResource('procedures', ProcedureController::class)->whereNumber('procedure');
+    
+    Route::apiResource('/computer-service-orders', ComputerServiceOrderController::class);
+    // Actualizar información del equipo
+    Route::put('/computer-service-orders/{id}/equipment', [ComputerServiceOrderController::class, 'updateEquipment']);
+
+    // Acciones de la orden
+    Route::post('/computer-service-orders/{id}/authorize', [ComputerServiceOrderController::class, 'authorizeOrder']);
+    Route::post('/computer-service-orders/{id}/start', [ComputerServiceOrderController::class, 'start']);
+    Route::post('/computer-service-orders/{id}/finish', [ComputerServiceOrderController::class, 'finish']);
+    Route::post('/computer-service-orders/{id}/cancel', [ComputerServiceOrderController::class, 'cancel']);
+    Route::post('/computer-service-orders/{id}/return', [ComputerServiceOrderController::class, 'returnToPending']);
+
+    // Guardar avances sin finalizar
+    Route::put('/computer-service-orders/{id}/progress', [ComputerServiceOrderController::class, 'saveProgress']);
+
+    // PDF
+    Route::get('/computer-service-orders/{id}/pdf', [ComputerServiceOrderController::class, 'GeneratePDF']);
 });
+

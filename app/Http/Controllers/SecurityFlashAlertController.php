@@ -399,7 +399,6 @@ class SecurityFlashAlertController extends Controller
             $image->delete();
         }
     }
-
     
     private function PDF($id)
     {
@@ -440,7 +439,6 @@ class SecurityFlashAlertController extends Controller
 
         return $dompdf->output();
     }
-
 
     public function generarPDF($id)
     {

@@ -90,7 +90,6 @@ class RequisitionsController extends Controller
         return $this->generarPDF($requisition->id);
     }
 
-
     public function generarPDF($requisition){
         $pdfContent = $this->PDF($requisition);
 
