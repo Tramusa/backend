@@ -14,6 +14,8 @@ use App\Models\Tortons;
 use App\Models\Tractocamiones;
 use App\Models\Utilitarios;
 use App\Models\Volteos;
+use Carbon\Carbon;
+use Dompdf\Dompdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -184,5 +186,71 @@ class EarringsController extends Controller
         }
     
         return response()->json(['message' => 'Usuario no autenticado.'], 401);
+    }
+
+    public function generarPDFFallas(Request $request)
+    {
+        $request->validate([
+            'earrings' => 'required|array|min:1',
+            'earrings.*.id' => 'required|integer',
+            'tipo' => 'nullable|string',
+            'type_mtto' => 'nullable|string',
+            'customer' => 'nullable|string',
+        ]);
+
+        $earrings = collect($request->input('earrings'))
+            ->sortBy('no_economic')
+            ->values();
+
+        $types = [
+            1 => 'Tractocamión',
+            2 => 'Remolque',
+            3 => 'Dolly',
+            4 => 'Volteo',
+            5 => 'Tonel',
+            6 => 'Torton',
+            7 => 'Autobús',
+            8 => 'Sprinter',
+            9 => 'Utilitario',
+            10 => 'Maquinaria',
+        ];
+
+        $fecha = Carbon::now()
+            ->locale('es')
+            ->isoFormat('dddd, D [de] MMMM [de] YYYY');
+
+        $logoImage = $this->getImageBase64(public_path('imgPDF/logo.png'));
+
+        $html = view('pdf.EARRINGS', [
+            'earrings' => $earrings,
+            'types' => $types,
+            'tipo' => $request->input('tipo'),
+            'typeMtto' => $request->input('type_mtto'),
+            'customer' => $request->input('customer'),
+            'fecha' => $fecha,
+            'logoImage' => $logoImage,
+        ])->render();
+
+        $dompdf = new Dompdf();
+
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'landscape');
+        $dompdf->render();
+
+        return response($dompdf->output(), 200)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'inline; filename="Concentrado_Fallas.pdf"');
+    }
+
+    public function getImageBase64($path)
+    {
+        if (!file_exists($path)) {
+            return null;
+        }
+
+        $type = pathinfo($path, PATHINFO_EXTENSION);
+        $data = file_get_contents($path);
+
+        return 'data:image/' . $type . ';base64,' . base64_encode($data);
     }
 }

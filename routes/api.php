@@ -358,5 +358,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // PDF
     Route::get('/computer-service-orders/{id}/pdf', [ComputerServiceOrderController::class, 'GeneratePDF']);
+    Route::post('/earrings-pdf-filtered', [EarringsController::class, 'generarPDFFallas']);
 });
 
