@@ -187,20 +187,57 @@ class EarringsController extends Controller
     
         return response()->json(['message' => 'Usuario no autenticado.'], 401);
     }
-
+    
     public function generarPDFFallas(Request $request)
     {
         $request->validate([
             'earrings' => 'required|array|min:1',
             'earrings.*.id' => 'required|integer',
+
             'tipo' => 'nullable|string',
             'type_mtto' => 'nullable|string',
             'customer' => 'nullable|string',
+
+            'resumen' => 'nullable|array',
+            'resumen.no_iniciadas' => 'nullable|integer|min:0',
+            'resumen.iniciadas' => 'nullable|integer|min:0',
+            'resumen.cerradas_tiempo' => 'nullable|integer|min:0',
+            'resumen.cerradas_destiempo' => 'nullable|integer|min:0',
+            'resumen.cerradas_sin_fecha' => 'nullable|integer|min:0',
+            'resumen.total' => 'nullable|integer|min:0',
+            'resumen.total_cerradas_validas' => 'nullable|integer|min:0',
+            'resumen.efectividad' => 'nullable|numeric|min:0|max:100',
+
+            'resumen.porcentajes' => 'nullable|array',
+            'resumen.porcentajes.no_iniciadas' => 'nullable|numeric|min:0|max:100',
+            'resumen.porcentajes.iniciadas' => 'nullable|numeric|min:0|max:100',
+            'resumen.porcentajes.cerradas_tiempo' => 'nullable|numeric|min:0|max:100',
+            'resumen.porcentajes.cerradas_destiempo' => 'nullable|numeric|min:0|max:100',
+            'resumen.porcentajes.cerradas_sin_fecha' => 'nullable|numeric|min:0|max:100',
+
+            'grafica_circular' => [
+                'nullable',
+                'string',
+                'max:5000000',
+                'regex:/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/',
+            ],
         ]);
 
+        // Registros enviados desde React.
         $earrings = collect($request->input('earrings'))
             ->sortBy('no_economic')
             ->values();
+
+        // Resumen calculado completamente en React.
+        $resumen = $request->input('resumen');
+
+        // Gráfica PNG generada en React.
+        $graficaCircular = $request->input('grafica_circular');
+
+        // Filtros.
+        $tipo = $request->input('tipo');
+        $typeMtto = $request->input('type_mtto');
+        $customer = $request->input('customer');
 
         $types = [
             1 => 'Tractocamión',
@@ -224,22 +261,28 @@ class EarringsController extends Controller
         $html = view('pdf.EARRINGS', [
             'earrings' => $earrings,
             'types' => $types,
-            'tipo' => $request->input('tipo'),
-            'typeMtto' => $request->input('type_mtto'),
-            'customer' => $request->input('customer'),
             'fecha' => $fecha,
             'logoImage' => $logoImage,
+
+            'tipo' => $tipo,
+            'typeMtto' => $typeMtto,
+            'customer' => $customer,
+
+            'resumen' => $resumen,
+            'graficaCircular' => $graficaCircular,
         ])->render();
 
         $dompdf = new Dompdf();
 
         $dompdf->loadHtml($html);
+
         $dompdf->setPaper('A4', 'landscape');
+
         $dompdf->render();
 
         return response($dompdf->output(), 200)
             ->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', 'inline; filename="Concentrado_Fallas.pdf"');
+            ->header('Content-Disposition', 'inline; filename="Concentrado-de-Fallas.pdf"');
     }
 
     public function getImageBase64($path)

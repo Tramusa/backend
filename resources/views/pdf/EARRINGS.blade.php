@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -14,24 +13,31 @@
         body {
             font-family: Arial, Helvetica, sans-serif;
             font-size: 9px;
-            color: #333;
+            color: #263445;
+            margin: 0;
+        }
+
+        table {
+            border-collapse: collapse;
         }
 
         /* ENCABEZADO */
         .header {
             width: 100%;
-            border-bottom: 2px solid #17365D;
-            padding-bottom: 10px;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
         }
 
-        .header table {
-            width: 100%;
-            border-collapse: collapse;
+        .header td {
+            border: none;
+            vertical-align: middle;
         }
 
         .logo {
-            width: 95px;
+            width: 100px;
+        }
+
+        .logo img {
+            max-width: 90px;
             max-height: 65px;
         }
 
@@ -39,87 +45,290 @@
             text-align: center;
         }
 
-        .company h2 {
-            margin: 0;
+        .company-name {
             font-size: 16px;
+            font-weight: bold;
             color: #17365D;
         }
 
-        .company h3 {
-            margin: 5px 0 0;
-            font-size: 11px;
-            color: #444;
+        .company-subtitle {
+            font-size: 10px;
+            font-weight: bold;
+            margin-top: 4px;
         }
 
-        .document-info {
+        .document-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #17365D;
+            margin-top: 7px;
+        }
+
+        .date-info {
+            width: 130px;
             text-align: right;
-            font-size: 8px;
-            line-height: 1.5;
-        }
-
-        /* TÍTULO */
-        .title {
-            text-align: center;
-            margin: 15px 0;
-        }
-
-        .title h2 {
-            color: #17365D;
-            font-size: 15px;
-            margin: 0 0 5px;
-        }
-
-        .subtitle {
             font-size: 9px;
-            color: #666;
         }
 
-        /* FILTROS */
-        .filters {
+        .header-line {
+            border-bottom: 3px solid #17365D;
             margin-bottom: 12px;
-            padding: 8px;
-            background: #F1F4F8;
-            border: 1px solid #D5DDE5;
         }
 
-        .filters table {
+        /* INFORMACIÓN DEL REPORTE */
+        .report-heading {
+            background: #17365D;
+            color: white;
+            padding: 7px 9px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .filters {
             width: 100%;
-            border-collapse: collapse;
+            margin-bottom: 12px;
         }
 
         .filters td {
-            padding: 3px 5px;
+            border: 1px solid #D8E0E9;
+            padding: 7px;
+            background: #F8FAFC;
             font-size: 9px;
         }
 
-        /* TABLA */
-        .table {
+        .filter-label {
+            color: #64748B;
+            font-size: 8px;
+            font-weight: bold;
+        }
+
+        .filter-value {
+            color: #17365D;
+            font-size: 10px;
+            font-weight: bold;
+            margin-top: 3px;
+        }
+
+        /* RESUMEN */
+        .summary {
+            margin: 12px 0 15px 0;
+            page-break-inside: avoid;
+        }
+
+        .summary-title {
+            background: #17365D;
+            color: #FFFFFF;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 7px 10px;
+            letter-spacing: .5px;
+        }
+
+        .summary-card {
+            border: 1px solid #D6DEE8;
+            padding: 10px;
+            background: #FFFFFF;
+        }
+
+        .summary-layout {
             width: 100%;
             border-collapse: collapse;
         }
 
-        .table thead {
-            display: table-header-group;
+        .bars-column {
+            width: 65%;
+            padding-right: 15px;
+            vertical-align: middle;
         }
 
-        .table th {
-            background: #17365D;
-            color: #fff;
-            padding: 7px 5px;
+        .effectiveness-column {
+            width: 35%;
+            border-left: 1px solid #E2E8F0;
+            padding-left: 12px;
+            vertical-align: middle;
+        }
+
+        .summary-row {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 7px;
+        }
+
+        .summary-row td {
+            border: none;
+            padding: 3px;
+            vertical-align: middle;
+        }
+
+        .summary-label {
+            width: 115px;
+        }
+
+        .label-pill {
             font-size: 8px;
-            border: 1px solid #17365D;
+            font-weight: bold;
+            padding: 5px;
+            text-align: center;
+            border-radius: 3px;
+        }
+
+        .label-red {
+            background: #FEE2E2;
+            color: #B91C1C;
+        }
+
+        .label-orange {
+            background: #FFEDD5;
+            color: #C2410C;
+        }
+
+        .label-yellow {
+            background: #FEF3C7;
+            color: #A16207;
+        }
+
+        .label-green {
+            background: #DCFCE7;
+            color: #15803D;
+        }
+
+        .bar-number {
+            width: 30px;
+            text-align: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: #334155;
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 11px;
+            background: #EDF1F5;
+            border-radius: 5px;
+        }
+
+        .bar-fill {
+            height: 11px;
+            border-radius: 5px;
+        }
+
+        .fill-red {
+            background: #DC2626;
+        }
+
+        .fill-orange {
+            background: #EA580C;
+        }
+
+        .fill-yellow {
+            background: #EAB308;
+        }
+
+        .fill-green {
+            background: #16A34A;
+        }
+
+        .bar-percent {
+            width: 48px;
+            text-align: right;
+            font-size: 9px;
+            font-weight: bold;
+        }
+
+        .percent-red {
+            color: #B91C1C;
+        }
+
+        .percent-orange {
+            color: #C2410C;
+        }
+
+        .percent-yellow {
+            color: #A16207;
+        }
+
+        .percent-green {
+            color: #15803D;
+        }
+
+        .effectiveness-content {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .effectiveness-content td {
+            border: none;
+            vertical-align: middle;
+        }
+
+        .donut-container {
+            width: 110px;
             text-align: center;
         }
 
-        .table td {
-            padding: 6px 5px;
-            border: 1px solid #D5DDE5;
+        .effectiveness-info {
+            font-size: 9px;
+            line-height: 18px;
+            color: #475569;
+        }
+
+        .effectiveness-info strong {
+            display: block;
+            font-size: 11px;
+            color: #17365D;
+            margin-bottom: 5px;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+
+        .dot-green {
+            background: #16A34A;
+        }
+
+        .dot-gray {
+            background: #94A3B8;
+        }
+
+        .summary-note {
+            margin-top: 8px;
+            padding: 6px 8px;
+            background: #F8FAFC;
+            border-left: 3px solid #EAB308;
+            color: #64748B;
+            font-size: 8px;
+        }
+
+        /* TABLA DE FALLAS */
+        .failures-table {
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .failures-table thead th {
+            background: #17365D;
+            color: #FFFFFF;
+            padding: 8px 5px;
+            font-size: 8px;
+            text-align: center;
+            border: 1px solid #17365D;
+        }
+
+        .failures-table tbody td {
+            border: 1px solid #D6DEE8;
+            padding: 7px 5px;
             font-size: 8px;
             vertical-align: middle;
         }
 
-        .table tr:nth-child(even) {
-            background: #F4F6F9;
+        .failures-table tbody tr:nth-child(even) {
+            background: #F5F8FC;
         }
 
         .center {
@@ -128,40 +337,63 @@
 
         .description {
             text-align: left;
-            width: 35%;
             line-height: 1.4;
         }
 
         .status {
+            display: inline-block;
+            padding: 4px 6px;
+            border-radius: 3px;
+            font-size: 7px;
             font-weight: bold;
-            text-align: center;
         }
 
-        /* PIE DE PÁGINA */
+        .status-pending {
+            background: #FEE2E2;
+            color: #B91C1C;
+        }
+
+        .status-progress {
+            background: #FFEDD5;
+            color: #C2410C;
+        }
+
+        .status-finished {
+            background: #DCFCE7;
+            color: #15803D;
+        }
+
+        .total-row {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .total-row td {
+            border: none;
+            padding: 6px;
+            background: #EAF0F7;
+            color: #17365D;
+            font-weight: bold;
+            font-size: 9px;
+        }
+
+        /* PIE */
         .footer {
             position: fixed;
-            bottom: -20px;
+            bottom: -18px;
             left: 0;
             right: 0;
-            border-top: 1px solid #CCC;
-            padding-top: 5px;
-            text-align: right;
+            text-align: center;
             font-size: 8px;
-            color: #777;
+            color: #94A3B8;
+            border-top: 1px solid #D8E0E9;
+            padding-top: 5px;
         }
 
-        .total {
-            margin-top: 10px;
-            text-align: right;
-            font-size: 9px;
-            font-weight: bold;
-            color: #17365D;
-        }
-
-        .no-data {
+        .empty {
             text-align: center;
             padding: 15px;
-            color: #777;
+            color: #64748B;
         }
     </style>
 </head>
@@ -169,133 +401,237 @@
 <body>
 
     {{-- ENCABEZADO --}}
-    <div class="header">
-        <table>
-            <tr>
-                <td width="18%">
-                    @if($logoImage)
-                        <img src="{{ $logoImage }}" class="logo">
-                    @endif
-                </td>
+    <table class="header">
+        <tr>
+            <td class="logo">
+                @if(!empty($logoImage))
+                    <img src="{{ $logoImage }}">
+                @endif
+            </td>
+            <td class="company">
+                <div class="company-name">
+                    TRAMUSA CARRIER S.A. DE C.V.
+                </div>
+                <div class="company-subtitle">
+                    CONTROL DE MANTENIMIENTO
+                </div>
+                <div class="document-title">
+                    CONCENTRADO DE FALLAS
+                </div>
+            </td>
+            <td class="date-info">
+                <strong>FECHA DE EMISIÓN</strong><br>
+                {{ $fecha ?? date('d/m/Y') }}<br><br>
+                <strong>REGISTROS</strong><br>
+                {{ count($earrings) }}
+            </td>
+        </tr>
+    </table>
 
-                <td width="55%" class="company">
-                    <h2>TRAMUSA CARRIER S.A. DE C.V.</h2>
-                    <h3>CONTROL DE MANTENIMIENTO</h3>
-                </td>
-
-                <td width="27%" class="document-info">
-                    <strong>CONCENTRADO DE FALLAS</strong><br>
-                    Fecha de emisión:<br>
-                    {{ $fecha }}<br>
-                    Registros: {{ $earrings->count() }}
-                </td>
-            </tr>
-        </table>
+    <div class="header-line"></div>
+    {{-- TÍTULO DEL REPORTE --}}
+    <div class="report-heading">
+        REPORTE DE FALLAS
     </div>
+    {{-- FILTROS --}}
+    <table class="filters">
+        <tr>
+            <td>
+                <div class="filter-label">LOGÍSTICA</div>
+                <div class="filter-value">{{ ucfirst($tipo ?? 'Todos') }}</div>
+            </td>
+            <td>
+                <div class="filter-label">TIPO DE MANTENIMIENTO</div>
+                <div class="filter-value">{{ $typeMtto ?? 'Todos' }}</div>
+            </td>
+            @if(!empty($customer))
+                <td>
+                    <div class="filter-label">CLIENTE</div>
+                    <div class="filter-value">{{ $customer }}</div>
+                </td>
+            @endif
+            <td>
+                <div class="filter-label">TOTAL DE FALLAS</div>
+                <div class="filter-value">{{ count($earrings) }}</div>
+            </td>
+        </tr>
+    </table>
 
-    {{-- TÍTULO --}}
-    <div class="title">
-        <h2>REPORTE DE FALLAS</h2>
+    {{-- RESUMEN CORRECTIVO --}}
+    @if(mb_strtolower(trim((string) ($typeMtto ?? '')), 'UTF-8') === 'correctivo' && !empty($resumen))
+        <div class="summary">
+            <div class="summary-title">
+                RESUMEN DE FALLAS CORRECTIVAS
+            </div>
+            <div class="summary-card">
+                <table class="summary-layout">
+                    <tr>
+                        <td class="bars-column">
+                            @php
+                                $categorias = [
+                                    [
+                                        'label' => 'NO INICIADA',
+                                        'key' => 'no_iniciadas',
+                                        'labelColor' => 'label-red',
+                                        'barColor' => 'fill-red',
+                                        'percentColor' => 'percent-red',
+                                    ],
+                                    [
+                                        'label' => 'EN PROCESO',
+                                        'key' => 'iniciadas',
+                                        'labelColor' => 'label-orange',
+                                        'barColor' => 'fill-orange',
+                                        'percentColor' => 'percent-orange',
+                                    ],
+                                    [
+                                        'label' => 'CERRADA DEST.',
+                                        'key' => 'cerradas_destiempo',
+                                        'labelColor' => 'label-yellow',
+                                        'barColor' => 'fill-yellow',
+                                        'percentColor' => 'percent-yellow',
+                                    ],
+                                    [
+                                        'label' => 'CERRADA A TIEMPO',
+                                        'key' => 'cerradas_tiempo',
+                                        'labelColor' => 'label-green',
+                                        'barColor' => 'fill-green',
+                                        'percentColor' => 'percent-green',
+                                    ],
+                                ];
+                            @endphp
 
-        <div class="subtitle">
-            Concentrado de fallas de mantenimiento
+                            @foreach($categorias as $categoria)
+                                @php
+                                    $cantidad = $resumen[$categoria['key']] ?? 0;
+                                    $porcentaje = $resumen['porcentajes'][$categoria['key']] ?? 0;
+                                    $ancho = min(100, max(0, (float) $porcentaje));
+                                @endphp
+                                <table class="summary-row">
+                                    <tr>
+                                        <td class="summary-label">
+                                            <div class="label-pill {{ $categoria['labelColor'] }}">
+                                                {{ $categoria['label'] }}
+                                            </div>
+                                        </td>
+                                        <td class="bar-number">
+                                            {{ $cantidad }}
+                                        </td>
+                                        <td>
+                                            <div class="bar-track">
+                                                <div
+                                                    class="bar-fill {{ $categoria['barColor'] }}"
+                                                    style="width: {{ $ancho }}%;"
+                                                ></div>
+                                            </div>
+                                        </td>
+                                        <td class="bar-percent {{ $categoria['percentColor'] }}">
+                                            {{ number_format((float) $porcentaje, 1) }}%
+                                        </td>
+                                    </tr>
+                                </table>
+                            @endforeach
+                        </td>
+                        <td class="effectiveness-column">
+                            <table class="effectiveness-content">
+                                <tr>
+                                    <td class="donut-container">
+                                        @if(!empty($graficaCircular))
+                                            <img
+                                                src="{{ $graficaCircular }}"
+                                                style="width: 100px; height: 100px;"
+                                            >
+                                        @endif
+                                    </td>
+                                    <td class="effectiveness-info">
+                                        <strong>EFECTIVIDAD</strong>
+                                        <div>
+                                            <span class="dot dot-green"></span>
+                                            A tiempo:
+                                            {{ $resumen['cerradas_tiempo'] ?? 0 }}
+                                        </div>
+                                        <div>
+                                            <span class="dot dot-gray"></span>
+                                            Fuera de tiempo:
+                                            {{ $resumen['cerradas_destiempo'] ?? 0 }}
+                                        </div>
+                                        <div>
+                                            Total cerradas:
+                                            {{ $resumen['total_cerradas_validas'] ?? 0 }}
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+                @if(($resumen['cerradas_sin_fecha'] ?? 0) > 0)
+                    <div class="summary-note">
+                        {{ $resumen['cerradas_sin_fecha'] }}
+                        fallas finalizadas sin fechas suficientes para determinar
+                        si se cerraron a tiempo.
+                    </div>
+                @endif
+            </div>
         </div>
-    </div>
-
-    {{-- FILTROS APLICADOS --}}
-    <div class="filters">
-        <table>
-            <tr>
-                <td>
-                    <strong>Logística:</strong>
-                    {{ $tipo ?: 'Todas' }}
-                </td>
-
-                <td>
-                    <strong>Tipo de mantenimiento:</strong>
-                    {{ $typeMtto ?: 'Todos' }}
-                </td>
-
-                <td>
-                    <strong>Cliente:</strong>
-                    {{ $customer ?: 'Todos' }}
-                </td>
-
-                <td>
-                    <strong>Total de fallas:</strong>
-                    {{ $earrings->count() }}
-                </td>
-            </tr>
-        </table>
-    </div>
+    @endif
 
     {{-- TABLA DE FALLAS --}}
-    <table class="table">
+    <table class="failures-table">
         <thead>
             <tr>
-                <th width="5%">No.</th>
-                <th width="8%">Folio</th>
-                <th width="10%">No. económico</th>
-                <th width="12%">Tipo de unidad</th>
-                <th width="11%">Fecha</th>
-                <th width="10%">Estado</th>
-                <th class="description">Descripción de la falla</th>
+                <th style="width: 4%;">No.</th>
+                <th style="width: 8%;">FOLIO</th>
+                <th style="width: 12%;">NO. ECONÓMICO</th>
+                <th style="width: 12%;">FECHA</th>
+                <th style="width: 12%;">ESTADO</th>
+                <th style="width: 37%;">DESCRIPCIÓN</th>
             </tr>
         </thead>
-
         <tbody>
             @forelse($earrings as $index => $earring)
                 <tr>
                     <td class="center">
                         {{ $index + 1 }}
                     </td>
-
                     <td class="center">
-                        {{ $earring['id'] ?? '-' }}
+                        {{ $earring['id'] ?? '' }}
                     </td>
-
                     <td class="center">
-                        {{ $earring['no_economic'] ?? '-' }}
+                        {{ $earring['no_economic'] ?? '' }}
                     </td>
-
                     <td class="center">
-                        {{ $types[$earring['type'] ?? 0] ?? 'Sin especificar' }}
+                        {{ !empty($earring['created_at'])
+                            ? \Carbon\Carbon::parse($earring['created_at'])->format('d/m/Y') : '' }}
                     </td>
-
                     <td class="center">
-                        @if(!empty($earring['created_at']))
-                            {{ \Carbon\Carbon::parse($earring['created_at'])->format('d/m/Y') }}
+                        @php
+                            $estado = (int) ($earring['status'] ?? -1);
+                        @endphp
+                        @if($estado === 0)
+                            <span class="status status-finished">
+                                FINALIZADA
+                            </span>
+                        @elseif($estado === 2)
+                            <span class="status status-progress">
+                                EN PROCESO
+                            </span>
+                        @elseif($estado === 1)
+                            <span class="status status-pending">
+                                PENDIENTE
+                            </span>
                         @else
-                            -
+                            <span class="status">
+                                SIN ESTADO
+                            </span>
                         @endif
                     </td>
-
-                    <td class="status">
-                        @switch((int) ($earring['status'] ?? -1))
-                            @case(0)
-                                Finalizada
-                                @break
-
-                            @case(1)
-                                Pendiente
-                                @break
-
-                            @case(2)
-                                En proceso
-                                @break
-
-                            @default
-                                Sin estado
-                        @endswitch
-                    </td>
-
                     <td class="description">
-                        {{ $earring['description'] ?? '-' }}
+                        {{ $earring['description'] ?? $earring['details'] ?? '' }}
                     </td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="no-data">
+                    <td colspan="7" class="empty">
                         No hay fallas para mostrar.
                     </td>
                 </tr>
@@ -304,15 +640,16 @@
     </table>
 
     {{-- TOTAL --}}
-    <div class="total">
-        TOTAL DE REGISTROS: {{ $earrings->count() }}
-    </div>
-
+    <table class="total-row">
+        <tr>
+            <td style="text-align: right;">
+                TOTAL DE REGISTROS: {{ count($earrings) }}
+            </td>
+        </tr>
+    </table>
     {{-- PIE DE PÁGINA --}}
     <div class="footer">
-        TRAMUSA CARRIER S.A. DE C.V. |
-        Concentrado de fallas de mantenimiento
+        TRAMUSA CARRIER S.A. DE C.V. | CONTROL DE MANTENIMIENTO
     </div>
-
 </body>
 </html>
