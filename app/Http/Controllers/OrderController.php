@@ -122,6 +122,56 @@ class OrderController extends Controller
         return response()->json($orders);
     }
 
+    public function earringsForOrder(Request $request)
+    {
+        $request->validate([
+            'maintenance' => 'nullable|in:Preventivo,Correctivo',
+            'unit' => 'nullable|string|max:100',
+            'activity' => 'nullable|string|max:255',
+        ]);
+
+        $query = DB::table('earrings')
+            ->join('units_all', function ($join) {
+                $join->on('units_all.unit_id', '=', 'earrings.unit')
+                    ->on('units_all.type', '=', 'earrings.type');
+            })
+            ->select(
+                'earrings.*',
+                'units_all.no_economic',
+                'units_all.logistic',
+                'units_all.customer'
+            )
+            ->where('earrings.status', 1);
+
+        // Tipo de mantenimiento
+        if ($request->filled('maintenance')) {
+            $query->where('earrings.type_mtto', $request->maintenance);
+        }
+
+        // Buscar por número económico
+        if ($request->filled('unit')) {
+            $unit = $request->unit;
+
+            $query->where('units_all.no_economic', 'LIKE', "%{$unit}%");
+        }
+
+        // Buscar por descripción
+        if ($request->filled('activity')) {
+            $activity = $request->activity;
+
+            $query->where('earrings.description', 'LIKE', "%{$activity}%");
+        }
+
+        // Filtrar por cliente
+        if ($request->filled('customer') && $request->customer !== 'Todos') {
+            $query->where('units_all.customer', $request->customer);
+        }
+
+        return response()->json(
+            $query->orderByDesc('earrings.created_at')->get()
+        );
+    }
+
     public function bitacora(Request $request)
     {
         $query = DB::table('orders')
