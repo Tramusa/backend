@@ -559,13 +559,21 @@ class OrderController extends Controller
         }
     }
 
+    
     private function PDF($order)
     {
-        $orderData = Orders::find($order);//PRIMERO SACAMOS LA INFO DE LA ORDEN
-        $operator = User::where('id', $orderData->operator)->first();        
-        $autorizo = User::where('id', $orderData->authorize)->first();        
-        $realizo = User::where('id', $orderData->perform)->first();     
+        // =====================================================
+        // INFORMACIÓN DE LA ORDEN
+        // =====================================================
+        $orderData = Orders::findOrFail($order);
 
+        $operator = User::where('id', $orderData->operator)->first();
+        $autorizo = User::where('id', $orderData->authorize)->first();
+        $realizo = User::where('id', $orderData->perform)->first();
+
+        // =====================================================
+        // FIRMAS
+        // =====================================================
         $autorizoFirma = ($autorizo && $autorizo->signature)
             ? $this->getImageBase64($autorizo->signature)
             : null;
@@ -573,41 +581,87 @@ class OrderController extends Controller
         $realizoFirma = ($realizo && $realizo->signature)
             ? $this->getImageBase64($realizo->signature)
             : null;
-           
+
+        // =====================================================
+        // FALLAS ASOCIADAS A LA ORDEN
+        // =====================================================
         $earringsInfo = DB::table('order_details')
             ->join('earrings', 'order_details.id_earring', '=', 'earrings.id')
-            ->where('order_details.id_order', '=', $order)
-            ->select('earrings.*')
-            ->get(); // DETALLES DE ORDEN
+            ->where('order_details.id_order', $order)
+            ->select(
+                'earrings.id',
+                'earrings.description',
+                'earrings.unit',
+                'earrings.type',
+                'earrings.fm',
+                'earrings.type_mtto'
+            )
+            ->orderBy('earrings.id')
+            ->get();
+
+        $fallas = collect();
 
         if (!$earringsInfo->isEmpty()) {
-            $firstEarring = $earringsInfo->first();
-            $id_unit = $firstEarring->unit; // Extract unit
-            $type = $firstEarring->type; // Extract type
-            $fm = $firstEarring->fm; // Extract nummber fisico mecanica
-            $type_mtto = strtoupper(trim($firstEarring->type_mtto)); // Extract type_mtto
 
-            $fallas = '';
-            $numError = 1;
-            foreach ($earringsInfo as $earring) {
-                $fallas .= $numError . ".- " . $earring->description . "<br>";
-                $numError++;
-            }
+            $firstEarring = $earringsInfo->first();
+
+            $id_unit = $firstEarring->unit;
+            $type = $firstEarring->type;
+            $fm = $firstEarring->fm;
+
+            $type_mtto = strtoupper(
+                trim($firstEarring->type_mtto ?? '')
+            );
+
+            // Cada falla conserva su ID y descripción
+            $fallas = $earringsInfo->map(function ($earring) {
+                return [
+                    'id' => $earring->id,
+                    'description' => $earring->description,
+                ];
+            });
+
         } else {
+
             $id_unit = null;
             $type = null;
             $fm = null;
-            $fallas = 'No hay fallas en esta orden.';
+            $type_mtto = 'PREVENTIVO/CORRECTIVO';
         }
 
-        $tablas = ['', 'tractocamiones', 'remolques', 'dollys', 'volteos', 'toneles', 'tortons', 'autobuses', 'sprinters', 'utilitarios', 'maquinarias'];
-        $unit = DB::table($tablas[$type]) 
-                ->where('id', $id_unit)
-                ->first(); // Obtener el primer resultado
+        // =====================================================
+        // OBTENER INFORMACIÓN DE LA UNIDAD
+        // =====================================================
+        $tablas = [
+            1 => 'tractocamiones',
+            2 => 'remolques',
+            3 => 'dollys',
+            4 => 'volteos',
+            5 => 'toneles',
+            6 => 'tortons',
+            7 => 'autobuses',
+            8 => 'sprinters',
+            9 => 'utilitarios',
+            10 => 'maquinarias',
+        ];
 
+        $unit = null;
+
+        if ($type !== null && isset($tablas[$type]) && $id_unit !== null) {
+            $unit = DB::table($tablas[$type])
+                ->where('id', $id_unit)
+                ->first();
+        }
+
+        // =====================================================
+        // LOGOTIPO
+        // =====================================================
         $logoImagePath = public_path('imgPDF/logo.png');
-        $logoImage = $this->getImageBase64($logoImagePath);// Convertir las imágenes a base64
- 
+        $logoImage = $this->getImageBase64($logoImagePath);
+
+        // =====================================================
+        // DATOS PARA EL BLADE
+        // =====================================================
         $data = [
             'logoImage' => $logoImage,
             'orderData' => $orderData,
@@ -616,24 +670,29 @@ class OrderController extends Controller
             'type_unit' => $type,
             'type_mtto' => $type_mtto,
             'fallas' => $fallas,
+            'cantidadFallas' => $fallas->count(),
             'operator' => $operator,
             'autorizo' => $autorizo,
             'realizo' => $realizo,
 
             // FIRMAS
             'autorizoFirma' => $autorizoFirma,
-            'realizoFirma'  => $realizoFirma,
+            'realizoFirma' => $realizoFirma,
         ];
 
+        // =====================================================
+        // GENERAR PDF
+        // =====================================================
         $html = view('F-05-01-R2 ORDEN DE SERVICIO', $data)->render();
 
         $dompdf = new Dompdf();
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
-        
-        return $dompdf->output();                     
+
+        return $dompdf->output();
     }
+
 
     public function generarPDF($order)
     {
