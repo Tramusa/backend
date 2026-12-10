@@ -399,7 +399,6 @@
 </head>
 
 <body>
-
     {{-- ENCABEZADO --}}
     <table class="header">
         <tr>
