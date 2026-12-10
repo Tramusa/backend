@@ -459,7 +459,7 @@ class OrderController extends Controller
             $order->status = 2;
             $order->authorize = Auth::id();
         /*-----------------------------------------------------------------------
-        | PASAR A PROCESO O TERMINAR REPARACIÓN
+        | TERMINAR REPARACIÓN
         |----------------------------------------------------------------------*/
         } elseif ($status === 3 && $action === 'finish_repair') {
             // PRIMERA ETAPA: guardar la información de reparación.
@@ -479,6 +479,51 @@ class OrderController extends Controller
             } elseif (empty($order->perform)) {
                 $order->perform = Auth::id();
             }
+
+            // ---------------------------------------------
+            // 1. FINALIZAR FALLAS
+            // ---------------------------------------------
+            // Obtener las fallas asociadas a la orden.
+            $earringIds = OrderDetail::where('id_order', $order->id)->pluck('id_earring');
+
+            $orderEarrings = Earrings::whereIn('id', $earringIds)->get();
+
+            if ($orderEarrings->isEmpty()) {
+                return response()->json([
+                    'message' => 'La orden no tiene fallas asociadas.'
+                ], 422);
+            }
+            $earringIds = $orderEarrings->pluck('id');
+
+            Earrings::whereIn('id', $earringIds)->update(['status' => 0]);
+
+            // ---------------------------------------------
+            // 2. ACTUALIZAR CRONOGRAMAS
+            // ---------------------------------------------
+            $doneDate = Carbon::now();
+            $doneWeek = $doneDate->isoWeek();
+            $doneYear = $doneDate->isoWeekYear();
+
+            $scheduleIds = $orderEarrings->pluck('schedule_id')
+                ->filter()
+                ->unique();
+
+            $schedules = ProgramsMttoVehicleSchedule::whereIn('id', $scheduleIds)->get();
+
+            foreach ($schedules as $schedule) {
+
+                if ((int) $schedule->week === (int) $doneWeek && (int) $schedule->year === (int) $doneYear) {
+                    $schedule->status = 'done';
+                } else {
+                    $schedule->status = 'late';
+                }
+
+                $schedule->executed_at = $doneDate;
+                $schedule->save();
+            }
+        /*-----------------------------------------------------------------------
+        | PASAR A PROCESO 
+        |----------------------------------------------------------------------*/
         } elseif ($status === 3) {
             // Asignar la fecha de inicio solo al pasar a proceso.
             $order->status = 3;
@@ -504,33 +549,6 @@ class OrderController extends Controller
                 $order->perform = (int) $perform;
             } elseif (empty($order->perform)) {
                 $order->perform = Auth::id();
-            }
-            // Finalizar las fallas asociadas.
-            $earringIds = OrderDetail::where('id_order', $order->id)->pluck('id_earring');
-
-            Earrings::whereIn('id', $earringIds)->update(['status' => 0]);
-
-            // Actualizar los cronogramas relacionados.
-            $doneDate = Carbon::now();
-            $doneWeek = $doneDate->isoWeek();
-            $doneYear = $doneDate->isoWeekYear();
-
-            $scheduleIds = $orderEarrings
-                ->pluck('schedule_id')
-                ->filter()
-                ->unique();
-
-            $schedules = ProgramsMttoVehicleSchedule::whereIn('id', $scheduleIds)->get();
-
-            foreach ($schedules as $schedule) {
-                if ((int) $schedule->week === (int) $doneWeek && (int) $schedule->year === (int) $doneYear) {
-                    $schedule->status = 'done';
-                } else {
-                    $schedule->status = 'late';
-                }
-
-                $schedule->executed_at = $doneDate;
-                $schedule->save();
             }
 
         } else {
@@ -558,7 +576,6 @@ class OrderController extends Controller
             return response()->json(['message' => 'Error al actualizar la orden.'], 500);
         }
     }
-
     
     private function PDF($order)
     {
@@ -692,7 +709,6 @@ class OrderController extends Controller
 
         return $dompdf->output();
     }
-
 
     public function generarPDF($order)
     {
