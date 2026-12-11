@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\KardexExport;
 use App\Models\InventoryDetails;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 class InventoryDetailsController extends Controller
 {
@@ -50,5 +52,34 @@ class InventoryDetailsController extends Controller
                 'file' => $e->getFile(),
             ],500);
         }
+    }
+
+     public function export(Request $request)
+    {
+        $request->validate([
+            'warehouse' => 'required|string|max:255',
+            'groups' => 'required|array',
+            'groups.*.name' => 'nullable|string',
+            'groups.*.code' => 'nullable',
+            'groups.*.category' => 'nullable|string',
+            'groups.*.unit' => 'nullable|string',
+            'groups.*.existence' => 'nullable|numeric',
+            'groups.*.movements' => 'nullable|array',
+            'groups.*.movements.*.type' => 'nullable|in:entrada,salida',
+            'groups.*.movements.*.quantity' => 'nullable|numeric',
+            'groups.*.movements.*.date' => 'nullable|date',
+            'groups.*.movements.*.folio' => 'nullable',
+            'groups.*.movements.*.observation' => 'nullable|string',
+        ]);
+
+        $fileName = 'Kardex_' . now()->format('Ymd_His') . '.xlsx';
+
+        return Excel::download(
+            new KardexExport(
+                $request->groups,
+                $request->warehouse
+            ),
+            $fileName
+        );
     }
 }

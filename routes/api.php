@@ -361,5 +361,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/earrings-pdf-filtered', [EarringsController::class, 'generarPDFFallas']);
 
     Route::get('/earrings-for-order', [OrderController::class, 'earringsForOrder']);
+
+    Route::post('/inventory-kardex-excel', [InventoryDetailsController::class, 'export']);
 });
 
