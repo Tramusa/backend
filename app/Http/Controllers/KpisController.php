@@ -194,27 +194,37 @@ class KpisController extends Controller
     public function kpi2(Request $request)
     {
         $year = $request->year ?? Carbon::now()->year;
+
         // Logística seleccionada desde React
         $selectedLogistics = strtoupper($request->logistic ?? 'PERSONAL');
+
         // Cliente seleccionado desde React
         $selectedCustomer = $request->customer ?? 'Todos';
+
+        // Límites del año seleccionado
+        $inicioAnio = Carbon::create($year, 1, 1, 0, 0, 0);
+        $finAnio = Carbon::create($year + 1, 1, 1, 0, 0, 0);
+
         /*--------------------------------------------------------------------------
-        | 1️⃣ SUBQUERY HORAS DE ESPERA
+        | 1. SUBQUERY HORAS DE ESPERA
         |--------------------------------------------------------------------------*/
         $waitingSub = DB::table('waiting_hours')
             ->select('order_id', DB::raw('SUM(hours) as total_waiting_hours'))
             ->groupBy('order_id');
 
         /*--------------------------------------------------------------------------
-        | 2️⃣ SUBQUERY PRIMER EARRING POR ORDEN
-        |-------------------------------------------------------------------------*/
+        | 2. SUBQUERY PRIMER EARRING POR ORDEN
+        |--------------------------------------------------------------------------*/
         $firstEarringSub = DB::table('order_details as od')
             ->select('od.id_order', DB::raw('MIN(od.id_earring) as id_earring'))
             ->groupBy('od.id_order');
 
         /*--------------------------------------------------------------------------
-        | 3️⃣ ÓRDENES TERMINADAS
-        |-------------------------------------------------------------------------*/
+        | 3. ÓRDENES TERMINADAS QUE AFECTAN EL AÑO SELECCIONADO
+        |
+        | Se consideran también órdenes iniciadas en años anteriores,
+        | siempre que hayan afectado el año seleccionado.
+        |--------------------------------------------------------------------------*/
         $ordenes = DB::table('orders as o')
             ->leftJoinSub($waitingSub, 'wh', function ($join) {
                 $join->on('wh.order_id', '=', 'o.id');
@@ -227,33 +237,38 @@ class KpisController extends Controller
                 $join->on('u.unit_id', '=', 'e.unit')
                     ->on('u.type', '=', 'e.type');
             })
-            ->whereYear('o.date', $year)
+
             ->where('o.status', 4)
 
+            // La orden debe haber afectado el año seleccionado
+            ->where('o.date_in', '<', $finAnio)
+            ->where('o.date_attended', '>', $inicioAnio)
+
             /*----------------------------------------------------------------------
-            | 🔥 FILTRO POR LOGÍSTICA
+            | FILTRO POR LOGÍSTICA
             |-----------------------------------------------------------------------*/
-            ->when($selectedLogistics === 'PERSONAL',
-                function ($query) { 
+            ->when(
+                $selectedLogistics === 'PERSONAL',
+                function ($query) {
                     $query->whereRaw("LOWER(u.logistic) LIKE '%personal%'");
                 }
             )
-            ->when($selectedLogistics === 'CC',
+            ->when(
+                $selectedLogistics === 'CC',
                 function ($query) {
                     $query->whereRaw("LOWER(u.logistic) LIKE '%cc%'");
                 }
             )
-            ->when($selectedLogistics === 'UTILITARIOS',
+            ->when(
+                $selectedLogistics === 'UTILITARIOS',
                 function ($query) {
                     $query->whereRaw("LOWER(u.logistic) LIKE '%utilitario%'");
                 }
             )
 
             /*----------------------------------------------------------------------
-            | 🔥 FILTRO POR CLIENTE
-            |--------------------------------------------------------------------------
-            | Solo se aplica cuando la logística es PERSONAL
-            | y el cliente seleccionado no es "Todos".*/
+            | FILTRO POR CLIENTE
+            |-----------------------------------------------------------------------*/
             ->when(
                 $selectedLogistics === 'PERSONAL'
                 && $selectedCustomer !== ''
@@ -264,25 +279,92 @@ class KpisController extends Controller
             )
 
             ->select(
-                DB::raw('MONTH(o.date) as mes'),
                 'o.id as order_id',
+                'o.date_in',
+                'o.date_attended',
                 'u.unit_id',
                 'u.no_economic',
                 'u.logistic',
                 'u.type',
                 'u.customer',
-                DB::raw("
-                    GREATEST(
-                        TIMESTAMPDIFF(HOUR, o.date_in, o.date_attended), 0
-                    ) as horas_mtto
-                "),
-                DB::raw('COALESCE(wh.total_waiting_hours,0) as horas_espera')
+                DB::raw('COALESCE(wh.total_waiting_hours, 0) as horas_espera')
             )
             ->get();
 
         /*--------------------------------------------------------------------------
-        | 4️⃣ AGRUPAR POR LOGÍSTICA
-        |-------------------------------------------------------------------------*/
+        | 4. DISTRIBUIR HORAS REALES DE MANTENIMIENTO POR MES
+        |
+        | Una orden puede generar registros en varios meses.
+        | Las horas se calculan por diferencia real de tiempo.
+        | Las horas de espera se contabilizan una sola vez,
+        | en el mes de finalización de la orden.
+        |--------------------------------------------------------------------------*/
+        $ordenes = $ordenes->flatMap(function ($orden) use (
+            $year, $inicioAnio, $finAnio
+        ) {
+
+            if (!$orden->date_in || !$orden->date_attended) {
+                return [];
+            }
+
+            $inicioOriginal = Carbon::parse($orden->date_in);
+            $finOriginal = Carbon::parse($orden->date_attended);
+
+            if ($finOriginal->lessThanOrEqualTo($inicioOriginal)) {
+                return [];
+            }
+
+            // Recortar el intervalo al año seleccionado
+            $cursor = $inicioOriginal->greaterThan($inicioAnio)
+                ? $inicioOriginal->copy() : $inicioAnio->copy();
+
+            $fin = $finOriginal->lessThan($finAnio)
+                ? $finOriginal->copy() : $finAnio->copy();
+
+            $resultado = collect();
+
+            while ($cursor->lessThan($fin)) {
+
+                // Inicio del siguiente mes
+                $siguienteMes = $cursor->copy()
+                    ->startOfMonth()
+                    ->addMonth();
+
+                // El segmento termina al finalizar el intervalo
+                // o al iniciar el siguiente mes.
+                $finSegmento = $fin->lessThan($siguienteMes)
+                    ? $fin->copy() : $siguienteMes->copy();
+
+                // Horas exactas del segmento, incluyendo fracciones
+                $horas = $cursor->diffInSeconds($finSegmento, true) / 3600;
+
+                $mes = (int) $cursor->month;
+
+                $copia = clone $orden;
+
+                $copia->mes = $mes;
+                $copia->horas_mtto = $horas;
+
+                // Las horas de espera se cuentan una sola vez,
+                // en el mes en que terminó la orden.
+                $copia->horas_espera = (
+                    (int) $finOriginal->year === (int) $year
+                    && (int) $finOriginal->month === $mes
+                )
+                    ? (float) $orden->horas_espera : 0;
+
+                $resultado->push($copia);
+
+                $cursor = $finSegmento->copy();
+            }
+
+            return $resultado;
+
+        })->values();
+
+        /*--------------------------------------------------------------------------
+        | 5. AGRUPAR POR LOGÍSTICA
+        |--------------------------------------------------------------------------*/
         $logisticas = [
             'personal' => collect(),
             'cc' => collect(),
@@ -290,54 +372,69 @@ class KpisController extends Controller
         ];
 
         foreach ($ordenes as $orden) {
+
             $logistica = strtolower($orden->logistic ?? '');
+
             if (str_contains($logistica, 'personal')) {
                 $logisticas['personal']->push($orden);
             }
+
             if (str_contains($logistica, 'cc')) {
                 $logisticas['cc']->push($orden);
             }
+
             if (str_contains($logistica, 'utilitario')) {
                 $logisticas['utilitarios']->push($orden);
             }
         }
 
         /*--------------------------------------------------------------------------
-        | 5️⃣ KPI2
+        | 6. CALCULAR KPI 2
         |--------------------------------------------------------------------------*/
         $resultado = [];
+
         foreach ($logisticas as $nombre => $items) {
+
             /*======================================================================
-            | 🔹 UNIDADES
+            | UNIDADES
             ======================================================================*/
             $unidades = $items
                 ->groupBy(function ($item) {
                     return $item->unit_id . '-' . $item->type;
                 })
                 ->map(function ($unidadItems) {
+
                     $first = $unidadItems->first();
+
                     $logistic = strtolower($first->logistic ?? '');
-                    /*-----------------------------------------------------------------------
-                    | HORAS PROGRAMADAS MENSUALES
-                    |--------------------------------------------------------------------------*/
-                    $horasProgramadasMes = (str_contains($logistic, 'personal') || str_contains($logistic, 'utilitario')) ? 720 : 720;
 
                     /*------------------------------------------------------------------
-                    | 🔹 MESES POR UNIDAD
-                    ------------------------------------------------------------------*/
+                    | HORAS PROGRAMADAS MENSUALES
+                    |------------------------------------------------------------------*/
+                    $horasProgramadasMes = (
+                        str_contains($logistic, 'personal') || str_contains($logistic, 'utilitario')
+                    ) ? 720 : 720;
+
+                    /*------------------------------------------------------------------
+                    | MESES POR UNIDAD
+                    |------------------------------------------------------------------*/
                     $mesesUnidad = collect(range(1, 12))->map(
-                        function ($mes)
-                        use ($unidadItems, $horasProgramadasMes) {
+                        function ($mes) use ($unidadItems, $horasProgramadasMes) {
+
                             $itemsMes = $unidadItems->where('mes', $mes);
+
                             $horasMtto = $itemsMes->sum('horas_mtto');
+
                             $horasEspera = $itemsMes->sum('horas_espera');
-                            $horasDisponibles = $horasProgramadasMes - $horasMtto + $horasEspera;
+
+                            $horasDisponibles = ($horasProgramadasMes - $horasMtto + $horasEspera);
 
                             if ($horasDisponibles > $horasProgramadasMes) {
                                 $horasDisponibles = $horasProgramadasMes;
                             }
 
-                            $percent = $horasProgramadasMes > 0 ? round(($horasDisponibles / $horasProgramadasMes) * 100, 2) : 0;
+                            $percent = $horasProgramadasMes > 0
+                                ? round(($horasDisponibles / $horasProgramadasMes) * 100,) : 0;
 
                             return [
                                 'mes' => $mes,
@@ -351,18 +448,22 @@ class KpisController extends Controller
                     );
 
                     /*------------------------------------------------------------------
-                    | 🔹 TOTAL ANUAL UNIDAD
-                    ------------------------------------------------------------------*/
+                    | TOTAL ANUAL UNIDAD
+                    |------------------------------------------------------------------*/
                     $horasProgramadasAnual = $horasProgramadasMes * 12;
+
                     $horasMttoAnual = $unidadItems->sum('horas_mtto');
+
                     $horasEsperaAnual = $unidadItems->sum('horas_espera');
-                    $horasDisponiblesAnual = $horasProgramadasAnual - $horasMttoAnual + $horasEsperaAnual;
+
+                    $horasDisponiblesAnual = ($horasProgramadasAnual - $horasMttoAnual + $horasEsperaAnual);
 
                     if ($horasDisponiblesAnual > $horasProgramadasAnual) {
                         $horasDisponiblesAnual = $horasProgramadasAnual;
                     }
 
-                    $percentAnual = $horasProgramadasAnual > 0 ? round(($horasDisponiblesAnual / $horasProgramadasAnual) * 100, 2) : 0;
+                    $percentAnual = $horasProgramadasAnual > 0
+                        ? round(($horasDisponiblesAnual / $horasProgramadasAnual) * 100,) : 0;
 
                     return [
                         'unit_id' => $first->unit_id,
@@ -376,27 +477,30 @@ class KpisController extends Controller
                         'percent' => $percentAnual,
                         'meses' => $mesesUnidad
                     ];
+
                 })
                 ->values();
 
             /*======================================================================
-            | 🔹 GENERAL ANUAL
+            | GENERAL ANUAL
             ======================================================================*/
             $totalProgramadas = $unidades->sum('horas_programadas');
             $totalMtto = $unidades->sum('horas_mtto');
             $totalEspera = $unidades->sum('horas_espera');
-            $totalDisponibles = $totalProgramadas - $totalMtto + $totalEspera;
-
-            $kpiGeneral = $totalProgramadas > 0 ? round(($totalDisponibles / $totalProgramadas) * 100, 2) : 0;
+            $totalDisponibles = ($totalProgramadas - $totalMtto + $totalEspera);
+            $kpiGeneral = $totalProgramadas > 0
+                ? round(($totalDisponibles / $totalProgramadas) * 100,2) : 0;
 
             /*======================================================================
-            | 🔹 GENERAL POR MES
+            | GENERAL POR MES
             ======================================================================*/
             $meses = collect(range(1, 12))->map(
                 function ($mes) use ($unidades) {
+
                     $prog = 0;
                     $mtto = 0;
                     $espera = 0;
+
                     foreach ($unidades as $u) {
                         $m = $u['meses']->firstWhere('mes', $mes);
                         $prog += $m['horas_programadas'];
@@ -424,7 +528,7 @@ class KpisController extends Controller
             );
 
             /*======================================================================
-            | 🔹 RESULTADO
+            | RESULTADO
             ======================================================================*/
             $resultado[$nombre] = [
                 'general' => [
@@ -442,7 +546,9 @@ class KpisController extends Controller
         /*--------------------------------------------------------------------------
         | RESPUESTA
         |--------------------------------------------------------------------------*/
-        return response()->json(['kpi2' => $resultado]);
+        return response()->json([
+            'kpi2' => $resultado
+        ]);
     }
 
     public function kpi3(Request $request)
