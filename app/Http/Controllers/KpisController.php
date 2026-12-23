@@ -957,29 +957,36 @@ class KpisController extends Controller
         ], 201);
     }
 
-    public function getWaitingHours()
+    public function getWaitingHours(Request $request)
     {
-        $waitingHours = DB::table('waiting_hours as wh')
+        $month = $request->query('month'); // número 1-12 o "anual"
+        $year  = $request->query('year');
 
+        // 👇 cambia aquí si tu fecha de cierre es otra columna
+        $fecha = 'COALESCE(o.date_attended, o.date)';
+
+        $waitingHours = DB::table('waiting_hours as wh')
             ->join('units_all as u', function ($join) {
                 $join->on('u.unit_id', '=', 'wh.unit_id')
                     ->on('u.type', '=', 'wh.type');
             })
             ->leftJoin('users as us', 'us.id', '=', 'wh.performed_by')
+            ->leftJoin('orders as o', 'o.id', '=', 'wh.order_id')
             ->select(
                 'wh.id',
                 'wh.order_id',
                 'wh.hours',
                 'wh.justification',
                 'wh.performed_by',
-                // Nombre completo (nombre + apellido paterno)
                 DB::raw("CONCAT(us.name, ' ', us.a_paterno) as performed_by_name"),
                 'u.type',
-                'u.no_economic'
+                'u.no_economic',
+                DB::raw("MONTH($fecha) as mes"),
+                DB::raw("YEAR($fecha) as year")
             )
-
-            ->orderByDesc('wh.id') // mayor a menor
-
+            ->when(is_numeric($month), fn ($q) => $q->whereRaw("MONTH($fecha) = ?", [$month]))
+            ->when($year, fn ($q) => $q->whereRaw("YEAR($fecha) = ?", [$year]))
+            ->orderByDesc('wh.id')
             ->get();
 
         return response()->json($waitingHours);
